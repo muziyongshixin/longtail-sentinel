@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LongTail Sentinel — Solana × CoinGecko AI Intelligence Agent</title>
+  <style>
+    :root {
+      --bg: #070b14; --panel: #0f172a; --panel-2: #111c33; --border: #1e293b;
+      --text: #e2e8f0; --muted: #94a3b8; --accent: #14f195; --purple: #9945ff;
+      --warn: #f59e0b; --danger: #ef4444; --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top right, rgba(153,69,255,0.14), transparent 38%),
+                  radial-gradient(circle at top left, rgba(20,241,149,0.10), transparent 34%), var(--bg);
+      color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      min-height: 100vh; padding: 24px;
+    }
+    .container { max-width: 1260px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+    .brand h1 { font-size: 24px; letter-spacing: -0.02em; background: linear-gradient(90deg, var(--accent), var(--cyan), var(--purple)); -webkit-background-clip: text; color: transparent; }
+    .brand p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--panel); border: 1px solid var(--border); }
+    .badge.live { border-color: rgba(20,241,149,0.45); color: var(--accent); }
+    .badge.fallback { border-color: rgba(245,158,11,0.45); color: var(--warn); }
+
+    .grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+    .card { background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .card h2 { font-size: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+    .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    select, input, button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 11px; font-size: 13px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+    button.primary { background: linear-gradient(135deg, #10b981, #06b6d4); color: #041310; border: none; }
+    button:hover { opacity: 0.92; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid rgba(30,41,59,0.8); }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr.pool-row { cursor: pointer; }
+    tr.pool-row:hover { background: rgba(56, 189, 248, 0.08); }
+
+    .pill { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .tier-LOW { background: rgba(20,241,149,0.16); color: var(--accent); }
+    .tier-WATCH { background: rgba(245,158,11,0.18); color: var(--warn); }
+    .tier-HIGH { background: rgba(239,68,68,0.2); color: var(--danger); }
+
+    .agent-box { display: flex; flex-direction: column; gap: 10px; }
+    .prompt-row { display: flex; gap: 8px; }
+    .prompt-row input { flex: 1; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { font-size: 11px; padding: 4px 8px; border-radius: 999px; background: #172542; color: #93c5fd; cursor: pointer; border: 1px solid #1e3a8a; }
+    pre.output {
+      background: #060a12; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      font-size: 12px; line-height: 1.55; white-space: pre-wrap; color: #cbd5e1; max-height: 280px; overflow-y: auto;
+    }
+    .detail-box { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; color: var(--muted); }
+    .detail-box strong { color: var(--text); }
+    .flag { color: #fca5a5; margin-top: 4px; }
+    .sig { color: #86efac; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>LongTail Sentinel — Solana × CoinGecko AI Agent</h1>
+        <p>Fuses CoinGecko Onchain Long-Tail DEX Telemetry with Solana SPL Mint/Freeze/Whale Security + MCP Tools</p>
+      </div>
+      <div id="source-badge" class="badge">Loading telemetry...</div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>
+          <span>Solana Long-Tail Pool Radar</span>
+          <span id="pool-count" style="font-size:12px;color:var(--muted)">-</span>
+        </h2>
+        <div class="toolbar">
+          <select id="mode-select">
+            <option value="trending">Trending Pools (CoinGecko Onchain)</option>
+            <option value="new_pools">Newly Created Pools</option>
+          </select>
+          <select id="risk-filter">
+            <option value="100">All Risk Tiers</option>
+            <option value="40">Low Risk Only (≤40)</option>
+            <option value="60">Low + Watch (≤60)</option>
+          </select>
+          <button id="btn-scan" class="primary">Rescan Pools</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Asset / DEX</th>
+              <th>Liquidity</th>
+              <th>24h Vol / Liq</th>
+              <th>SPL Security</th>
+              <th>Alpha</th>
+              <th>Risk</th>
+            </tr>
+          </thead>
+          <tbody id="pool-tbody"></tbody>
+        </table>
+      </section>
+
+      <section class="card agent-box">
+        <h2>Autonomous Agent & MCP Tool Trace</h2>
+        <div class="chips">
+          <span class="chip" data-q="Find low-risk Solana long-tail momentum pools under $50M FDV">Momentum &lt;$50M FDV</span>
+          <span class="chip" data-q="Audit AIX1000 for rug risk and mint authority">Audit AIX1000 Rug</span>
+          <span class="chip" data-q="Show tokenized RWA stocks and commodities on Solana">Tokenized RWA/Gold</span>
+        </div>
+        <div class="prompt-row">
+          <input id="agent-input" value="Find low-risk Solana long-tail momentum pools under $50M FDV" />
+          <button id="btn-ask" class="primary">Run Agent</button>
+        </div>
+        <pre id="agent-output" class="output">Initializing agent...</pre>
+        <div id="token-detail" class="detail-box">Click any pool row on the left for full SPL Mint & CoinGecko forensic inspection.</div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const fmtUsd = (n) => n >= 1e6 ? `$${(n/1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n/1e3).toFixed(1)}K` : `$${Math.round(n)}`;
+
+    function renderDetail(item) {
+      const box = document.getElementById('token-detail');
+      const oc = item.onchain || {};
+      const an = item.analysis || {};
+      box.innerHTML = `
+        <div><strong>${item.baseSymbol}</strong> (${item.baseName}) · DEX: <code>${item.dex}</code></div>
+        <div style="margin-top:4px;">Mint: <code>${item.baseMint}</code></div>
+        <div style="margin-top:4px;">FDV: <strong>${fmtUsd(item.fdvUsd)}</strong> | 24h Buy Ratio: <strong>${an.derived.buyRatioPct}%</strong> (${an.derived.totalTxns24h} txns) | Top-10 Holders: <strong>${oc.top10ConcentrationPct}%</strong></div>
+        <div style="margin-top:4px;">Verdict: <strong>${an.verdict}</strong> (On-chain source: <code>${oc.source}</code>)</div>
+        ${(an.alphaSignals || []).map((s) => `<div class="sig">✓ ${s}</div>`).join('')}
+        ${(an.riskFlags || []).map((f) => `<div class="flag">⚠ ${f}</div>`).join('')}
+      `;
+    }
+
+    async function loadScan() {
+      const mode = document.getElementById('mode-select').value;
+      const maxRisk = document.getElementById('risk-filter').value;
+      const res = await fetch(`/api/scan?mode=${encodeURIComponent(mode)}&maxRiskScore=${encodeURIComponent(maxRisk)}`);
+      const data = await res.json();
+
+      const badge = document.getElementById('source-badge');
+      const isLive = String(data.dataSource).startsWith('live_');
+      badge.className = `badge ${isLive ? 'live' : 'fallback'}`;
+      badge.textContent = isLive ? `LIVE · ${data.dataSource}` : `DEMO SNAPSHOT · Plug COINGECKO_API_KEY for live`;
+
+      document.getElementById('pool-count').textContent = `${data.matchedCount} / ${data.scannedCount} pools`;
+      const tbody = document.getElementById('pool-tbody');
+      tbody.innerHTML = '';
+
+      for (const item of data.results) {
+        const tr = document.createElement('tr');
+        tr.className = 'pool-row';
+        const oc = item.onchain;
+        const sec = (!oc.mintAuthorityActive && !oc.freezeAuthorityActive)
+          ? '<span style="color:var(--accent)">Clean SPL</span>'
+          : '<span style="color:var(--danger)">Auth Active!</span>';
+        tr.innerHTML = `
+          <td><strong>${item.baseSymbol}</strong><div style="font-size:11px;color:var(--muted)">${item.dex} · ${item.category || ''}</div></td>
+          <td>${fmtUsd(item.liquidityUsd)}</td>
+          <td>${item.analysis.derived.volToLiq}x</td>
+          <td>${sec} <span style="font-size:11px;color:var(--muted)">(${oc.top10ConcentrationPct}%)</span></td>
+          <td><strong>${item.analysis.alphaScore}</strong>/100</td>
+          <td><span class="pill tier-${item.analysis.riskTier}">${item.analysis.riskTier} (${item.analysis.riskScore})</span></td>
+        `;
+        tr.addEventListener('click', () => renderDetail(item));
+        tbody.appendChild(tr);
+      }
+      if (data.results[0]) renderDetail(data.results[0]);
+    }
+
+    async function askAgent(prompt) {
+      const out = document.getElementById('agent-output');
+      out.textContent = 'Running agent tools (CoinGecko Onchain API + Solana RPC)...';
+      const res = await fetch('/api/agent/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+      const data = await res.json();
+      out.textContent = `TOOL TRACE:\n${JSON.stringify(data.trace)}\n\nAGENT BRIEFING:\n${data.summary}`;
+    }
+
+    document.getElementById('btn-scan').addEventListener('click', loadScan);
+    document.getElementById('mode-select').addEventListener('change', loadScan);
+    document.getElementById('risk-filter').addEventListener('change', loadScan);
+    document.getElementById('btn-ask').addEventListener('click', () => askAgent(document.getElementById('agent-input').value));
+    document.querySelectorAll('.chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        document.getElementById('agent-input').value = c.dataset.q;
+        askAgent(c.dataset.q);
+      });
+    });
+
+    loadScan();
+    askAgent(document.getElementById('agent-input').value);
+  </script>
+</body>
+</html>
