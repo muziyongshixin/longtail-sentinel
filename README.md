@@ -2,6 +2,8 @@
 
 > Built for **Long Tail: A CoinGecko API Hackathon on Solana** (Superteam Earn, Dec 1 – Dec 15, 2026) · Track: **AI Agents**
 
+![Demo Preview](docs/preview.png)
+
 ## One-Line Pitch
 An autonomous MCP-native AI agent and live intelligence terminal that fuses **CoinGecko Onchain Solana long-tail DEX telemetry** (millions of SPL tokens, tokenized stocks & commodities) with **real-time Solana RPC SPL Mint/Freeze/Whale security audits** to surface high-conviction long-tail alpha while filtering rug vectors in real time.
 
